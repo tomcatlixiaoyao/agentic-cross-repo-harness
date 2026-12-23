@@ -21,8 +21,10 @@ python examples/java-api-web/demo.py
 ### 修改前检查工作区
 
 ```bash
-python scripts/harness_cli.py instructions --root ..
+python scripts/harness_cli.py instructions --root .. --repo api --repo web
 ```
+
+将 api 和 web 换成已获准检查的直接子目录名。重复使用 `--repo` 可逐个指定仓库，工具不会列出其他同级目录。指定目录不存在或缺少 `.git` 时会列入 `skipped` 并返回 1。省略所有 `--repo` 才会枚举整个父目录。
 
 将 --root 指向多个 Git 仓库的父目录。只统计含 .git 文件或目录的直接子目录，仅检查仓库根目录的文件元数据，无法确认内容、下级规则或助手加载情况。可加 --json。无仓库或检查不完整时退出码为 1，单纯缺少规则文件只提示。
 

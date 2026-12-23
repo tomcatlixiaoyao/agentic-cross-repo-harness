@@ -17,12 +17,34 @@ class InstructionTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
 
-    def cli(self):
+    def cli(self, *args):
         return subprocess.run(
             [sys.executable, str(SCRIPTS / "harness_cli.py"), "instructions",
-             "--root", str(self.root), "--json"],
+             "--root", str(self.root), "--json", *args],
             capture_output=True, text=True, timeout=10,
         )
+
+    def test_explicit_names_never_list_siblings(self):
+        for name in ("api", "web app", "unrelated"):
+            (self.root / name / ".git").mkdir(parents=True)
+        with patch.object(Path, "iterdir", side_effect=AssertionError("unexpected listing")):
+            result = instructions.inventory(self.root, ["web app", "api", "api"])
+        self.assertEqual([r["repository"] for r in result["repositories"]], ["api", "web app"])
+        run = self.cli("--repo", "api", "--repo", "web app")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(json.loads(run.stdout), result)
+
+    def test_selected_missing_or_non_git_directory_is_reported(self):
+        (self.root / "api/.git").mkdir(parents=True)
+        (self.root / "docs").mkdir()
+        run = self.cli("--repo", "api", "--repo", "docs", "--repo", "typo")
+        self.assertEqual(run.returncode, 1)
+        self.assertEqual(json.loads(run.stdout)["skipped"], ["docs", "typo"])
+
+    def test_invalid_selectors_do_not_fall_back_to_workspace_scan(self):
+        for name in ("", ".", "..", "../api", r"..\api", "C:outside", "/tmp", "NUL", "api."):
+            with self.subTest(name=name):
+                self.assertEqual(self.cli("--repo", name).returncode, 2)
 
     def test_direct_children_and_worktree_marker(self):
         for name in ("api", "web", "other"):

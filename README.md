@@ -21,8 +21,10 @@ The demo creates two temporary Git repositories and reads their roles from the e
 ### Check your workspace before editing
 
 ```bash
-python scripts/harness_cli.py instructions --root ..
+python scripts/harness_cli.py instructions --root .. --repo api --repo web
 ```
+
+Replace api and web with authorized direct child names. Repeat `--repo` to check only those folders without listing siblings. Missing folders or missing `.git` markers appear in `skipped` and cause exit 1. Omit all `--repo` options to scan the entire parent directory.
 
 Point --root at the parent of your Git repositories. Only direct children with a .git file or directory are counted. This checks root file metadata only. It cannot verify contents, nested rules or agent behavior. Add --json for automation. Exit 1 means empty or incomplete coverage. Missing rules alone are informational.
 
