@@ -127,6 +127,21 @@ consumer     web              'npm test && npm run build'
 
 Add `--json` for scripts. Only direct registry references are listed. This does not inspect source code or grant write access. An unknown contract exits with code 1. If `provider_count` differs from 1, confirm ownership before editing.
 
+### Find possible callers before declaring a contract
+
+From a source checkout, point scan at an OpenAPI 3 JSON file and one or more client directories (repeat --client). For a GET /products/{id} route, a line containing fetch('/products/42') produces the example below. Add --json for scripts.
+
+This read-only text search checks single-line fetch calls with one quoted root-relative path in JS, JSX, TS and TSX. It skips dynamic URLs and options. Comments and strings may match. Review each candidate before updating the registry. Zero hits cannot rule out callers.
+
+~~~bash
+python scripts/harness_cli.py scan --spec ../api/openapi.json --client ../web
+~~~
+
+~~~text
+Files scanned = 1, candidate calls = 1
+GET /products/{id}  web/app.ts:2
+~~~
+
 ## Three-minute example
 
 Requirements when running from source: Git and Python 3.10 or newer. No third-party Python packages are required.
