@@ -1,6 +1,28 @@
 # Java API + Web Consumer Example
 
-This example shows how to coordinate one deliberately small contract change across a Java API provider and a web consumer without making either repository subordinate to the control repository.
+If the catalog API adds `deliveryWindow`, which repositories need review? The API owns the contract and the storefront consumes it. Try the example before creating a permanent workspace.
+
+## Run the temporary demo
+
+Use Git and Python 3.10+ in a fresh directory. Already cloned the project? Run the last line from the repository root. Use `python3` if needed.
+
+```bash
+git clone https://github.com/tomcatlixiaoyao/agentic-cross-repo-harness.git
+cd agentic-cross-repo-harness
+python examples/java-api-web/demo.py
+```
+
+[The demo](demo.py) creates two temporary Git repositories, applies the roles and contract declared in [manifest.json](manifest.json), and checks the generated workspace. Look for these final lines:
+
+```text
+provider     catalog-api      'mvn test'
+consumer     storefront-web   'npm test && npm run build'
+Both repositories still have identical file contents.
+```
+
+The demo lists commands without executing them. It derives the Maven suggestion from a temporary project with a `pom.xml` and no wrapper. The manual setup below uses the manifest's explicit `./mvnw test` instead. Neither Maven nor npm is needed to run the demo.
+
+The temporary workspace is removed on exit. Continue below only if you want to keep a control repository. [Back to the CLI guide](../../README.md)
 
 ## Scenario
 
@@ -59,11 +81,12 @@ python scripts/harness_cli.py init `
 
 The initializer writes only to `catalog-change-harness`. It does not create or modify `catalog-api` or `storefront-web`.
 
-Validate the generated structure:
+Validate the generated structure and list the declared users of the contract:
 
 ```bash
 python ../catalog-change-harness/scripts/check_harness.py --root ../catalog-change-harness
 python ../catalog-change-harness/scripts/doctor_harness.py --root ../catalog-change-harness
+python scripts/harness_cli.py impact --root ../catalog-change-harness --contract catalog-api-v1
 ```
 
 Add `--verify-paths` to the checker only after both participant repositories exist as registered siblings. The checker never executes Maven or npm commands.
