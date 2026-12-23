@@ -133,7 +133,7 @@ consumer     web              'npm test && npm run build'
 
 在源码目录中指定 OpenAPI 3 JSON 文件和前端目录。多个目录可重复传入 --client。假设接口为 GET /products/{id}，第 2 行出现 fetch('/products/42') 时会得到下方结果。加 --json 可供脚本处理。
 
-只读文本搜索覆盖 JS、JSX、TS 和 TSX 中单行、仅传一个带引号的根相对路径的 fetch 调用。动态地址和带选项的调用会漏掉，注释和字符串可能误报。请复核后再修改契约登记，零匹配不能排除调用方。
+只读搜索 JS、JSX、TS 和 TSX 中的单行 `fetch(path)` 和 `axios.get(path[, config])` 调用。路径从 / 开始，模板中独占一段的 `${row.id}` 可匹配路径参数。暂不支持字符串拼接、自定义客户端和复杂表达式。文本搜索可能漏报，也可能匹配块注释中的示例，请复核后再修改契约登记。
 
 ~~~bash
 python scripts/harness_cli.py scan --spec ../api/openapi.json --client ../web

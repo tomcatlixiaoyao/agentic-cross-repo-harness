@@ -49,6 +49,25 @@ fetch('/products/42', {method: 'DELETE'})
         ]))
         self.assertIn("GET /products/{id}  web/app.ts:2", self.cli().stdout)
 
+    def test_template_segments_and_axios(self):
+        (self.web / "page.tsx").write_text("""axios.get(`/products/${row.id}`)
+fetch(`/products/${id}?view=small`)
+axios.get('/products/new', { params: { limit: 1 } })
+axios.post('/products/42')
+fetch(`/products/${fn()}`)
+fetch(`/products/prefix-${id}`)
+fetch(`/products/${a/b}`)
+const x = 1; // axios.get('/products/42')
+const note = "fetch('/products/42')"
+other.axios.get('/products/42')
+""")
+        result = self.cli("--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        hits = json.loads(result.stdout)["candidates"]
+        self.assertEqual([(h["line"], h["route"]) for h in hits], [
+            (1, "/products/{id}"), (2, "/products/{id}"), (3, "/products/new")
+        ])
+
     def test_bad_spec(self):
         self.spec.write_text("[]")
         self.assertEqual(self.cli().returncode, 2)

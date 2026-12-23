@@ -9,7 +9,13 @@ import stat
 import sys
 
 SKIP = {"node_modules", "dist", "build", "coverage", "vendor"}
-CALL = re.compile(r"""(?<![\w$.])fetch\s*\(\s*(['"])(/[^'"\s\\]*)\1\s*\)""")
+# Consume quoted text and line comments so examples inside them are not calls.
+TOKEN = re.compile(
+    r"""//.*|(?<![\w$.])(?:(?P<axios>axios\.get)|fetch)\s*\(\s*"""
+    r"""(?P<quote>['"`])(?P<path>/[^'"`\s\\]*)(?P=quote)\s*(?(axios)[,)]|\))"""
+    r"""|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`"""
+)
+VARIABLE = re.compile(r"\$\{[a-zA-Z_$][\w$]*(?:\.[a-zA-Z_$][\w$]*)*\}")
 PARAM = re.compile(r"\{[^{}]+\}")
 
 
@@ -60,11 +66,17 @@ def scan(spec, clients):
                 for number, line in enumerate(source, 1):
                     if line.lstrip().startswith(("//", "/*", "*")):
                         continue
-                    for call in CALL.finditer(line):
-                        url = re.split(r"[?#]", call[2], 1)[0]
+                    for call in TOKEN.finditer(line):
+                        if not call["path"]:
+                            continue
+                        url = re.split(r"[?#]", call["path"], 1)[0]
                         if url.startswith("//"):
                             continue
                         parts = url.split("/")
+                        if call["quote"] == "`" and any(
+                            "${" in part and not VARIABLE.fullmatch(part) for part in parts
+                        ):
+                            continue
                         matches = [route for route, pattern in index.get(len(parts), [])
                                    if all(a == b or (b and PARAM.fullmatch(a))
                                           for a, b in zip(pattern, parts))]
