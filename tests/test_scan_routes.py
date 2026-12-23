@@ -68,6 +68,74 @@ other.axios.get('/products/42')
             (1, "/products/{id}"), (2, "/products/{id}"), (3, "/products/new")
         ])
 
+    def spring(self, source):
+        backend = self.web.parent / "java"
+        backend.mkdir()
+        (backend / "Catalog.java").write_text(source)
+        return subprocess.run([sys.executable, CLI, "scan", "--backend", backend,
+                               "--client", self.web, "--json"], capture_output=True, text=True)
+
+    def test_spring_controller(self):
+        (self.web / "app.ts").write_text("""axios.get(`/api/products/${row.id}`)
+fetch('/api/products')
+fetch('/api/hidden')
+fetch('/api/delete')
+fetch('/products/2')
+""")
+        result = self.spring("""@RestController
+@RequestMapping(path = "/api/")
+public class Catalog {
+    /* ignored
+    @GetMapping("/hidden")
+    */
+    @GetMapping(value = "products/{id}") // detail
+    public String detail() { return "ok"; }
+    @GetMapping("/products")
+    public String list() { return "ok"; }
+    @PostMapping("/delete")
+    public void remove() {}
+}
+""")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        hits = json.loads(result.stdout)["candidates"]
+        self.assertEqual([h["route"] for h in hits], ["/api/products/{id}", "/api/products"])
+
+    def test_spring_unknown_prefix_does_not_invent_root_route(self):
+        result = self.spring("""@Controller
+@RequestMapping(BASE)
+class Catalog {
+    @GetMapping("/products")
+    public String list() { return "ok"; }
+}
+""")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("no supported Spring", result.stderr)
+
+    def test_spring_bare_get(self):
+        (self.web / "app.js").write_text("fetch('/products')")
+        result = self.spring("""@RestController
+@RequestMapping("/products")
+public final class Catalog {
+    @GetMapping
+    public String list() { return "ok"; }
+}
+""")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["candidates"][0]["route"], "/products")
+
+    def test_split_mapping_is_not_a_bare_get(self):
+        result = self.spring("""@RestController
+class Catalog {
+    @GetMapping
+    (
+        "/products"
+    )
+    public String list() { return "ok"; }
+}
+""")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("no supported Spring", result.stderr)
+
     def test_bad_spec(self):
         self.spec.write_text("[]")
         self.assertEqual(self.cli().returncode, 2)

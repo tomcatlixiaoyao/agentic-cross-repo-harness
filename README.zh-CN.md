@@ -144,6 +144,16 @@ Files scanned = 1, candidate calls = 1
 GET /products/{id}  web/app.ts:2
 ~~~
 
+### 直接扫描 Spring 控制器
+
+~~~bash
+python scripts/harness_cli.py scan --backend ../api/src/main/java --client ../web
+~~~
+
+用 --backend 指向 Java 源码目录，和 --spec 二选一。带 @RestController 或 @Controller 的类声明 @RequestMapping("/api")，方法声明 @GetMapping("/products/{id}") 时，可匹配 /api/products/42，无需启动服务。
+
+每个文件只放一个控制器类，注解单独占一行，路径写成字符串字面量。常量、数组、继承映射、上下文路径和组合注解可能漏报。未发现可识别的 GET 路由时返回退出码 2。复杂映射建议使用导出的 OpenAPI 文件。
+
 ## 三分钟体验
 
 从源码运行的前置条件：Git、Python 3.10 或更高版本，不需要安装第三方 Python 依赖。

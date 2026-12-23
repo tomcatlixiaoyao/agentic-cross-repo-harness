@@ -142,6 +142,16 @@ Files scanned = 1, candidate calls = 1
 GET /products/{id}  web/app.ts:2
 ~~~
 
+### Scan Spring controllers without exporting OpenAPI
+
+~~~bash
+python scripts/harness_cli.py scan --backend ../api/src/main/java --client ../web
+~~~
+
+Use --backend instead of --spec. A @RestController or @Controller with @RequestMapping("/api") and a method with @GetMapping("/products/{id}") can match /api/products/42 without starting the app.
+
+Use one controller class per file and standalone single-line annotations with literal paths. Constants, arrays, inherited mappings, context paths and composed annotations may be missed. No supported GET routes gives exit code 2. Prefer an OpenAPI export for complex mappings.
+
 ## Three-minute example
 
 Requirements when running from source: Git and Python 3.10 or newer. No third-party Python packages are required.

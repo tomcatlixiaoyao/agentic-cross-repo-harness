@@ -19,7 +19,7 @@ USAGE = """usage: harness <command> [options]
 
 commands:
   instructions  list root instruction files in sibling Git repositories
-  scan      find candidate GET callers in JS/TS using OpenAPI JSON
+  scan      find candidate GET callers in JS/TS using OpenAPI JSON or Spring Java
   discover  scan sibling Git repositories and draft a manifest
   init      generate a control repository
   check     validate a generated control repository
