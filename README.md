@@ -135,6 +135,8 @@ From a source checkout, point scan at an OpenAPI 3 JSON file and one or more cli
 
 Search JS, JSX, TS and TSX for single-line `fetch(path)` and `axios.get(path[, config])` calls. Use root-relative URLs. Template segments like `${row.id}` match path parameters. Concatenation, custom clients and complex expressions are unsupported. This text search can miss calls or match examples in block comments. Review candidates before editing the registry.
 
+The scanner also recognizes a narrow multiline wrapper pattern. Start with `request({` or `return request({` and end with `})` on its own line. Put `method: 'get'` and `url: '/products/' + id` on separate lines. A literal URL also works. The report points to the URL line. Spreads, nested options and unknown fields are skipped.
+
 ~~~bash
 python scripts/harness_cli.py scan --spec ../api/openapi.json --client ../web
 ~~~

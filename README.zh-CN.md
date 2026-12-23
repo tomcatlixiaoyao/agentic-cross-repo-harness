@@ -137,6 +137,8 @@ consumer     web              'npm test && npm run build'
 
 只读搜索 JS、JSX、TS 和 TSX 中的单行 `fetch(path)` 和 `axios.get(path[, config])` 调用。路径从 / 开始，模板中独占一段的 `${row.id}` 可匹配路径参数。暂不支持字符串拼接、自定义客户端和复杂表达式。文本搜索可能漏报，也可能匹配块注释中的示例，请复核后再修改契约登记。
 
+另支持一种多行封装写法。首行为 `request({` 或 `return request({`，末行单独写 `})`。将 `method: 'get'` 和 `url: '/products/' + id` 分行写，URL 也可直接使用字符串字面量。报告定位到 URL 所在行。含展开语法、嵌套配置或未知字段的请求会跳过。
+
 ~~~bash
 python scripts/harness_cli.py scan --spec ../api/openapi.json --client ../web
 ~~~

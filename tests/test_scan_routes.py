@@ -152,6 +152,41 @@ class Catalog {
             line = file.read_text(encoding="utf-8").splitlines()[int(number) - 1]
             self.assertIn("/api/products/", line)
 
+    def test_request_wrapper_requires_explicit_get_and_unambiguous_fields(self):
+        (self.web / "api.js").write_text("""return request({
+  url: '/products/' + key,
+  method: 'get',
+  params: filters
+})
+request({
+  method: "GET",
+  url: "/products/new"
+});
+request({
+  url: '/products/' + key,
+  method: 'delete'
+})
+request({
+  url: '/products/new',
+  method: 'get',
+  ...options
+})
+request({
+  url: '/products/new',
+  method: 'get',
+  method: 'put'
+})
+request({
+  url: '/products/new'
+})
+""")
+        result = self.cli("--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        hits = json.loads(result.stdout)["candidates"]
+        self.assertEqual([(h["line"], h["route"]) for h in hits], [
+            (2, "/products/{id}"), (8, "/products/new")
+        ])
+
     def test_bad_spec(self):
         self.spec.write_text("[]")
         self.assertEqual(self.cli().returncode, 2)

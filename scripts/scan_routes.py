@@ -93,6 +93,46 @@ def spring_routes(root):
                 yield "/" + "/".join(part for part in (prefix, suffix) if part)
 
 
+REQUEST_START = re.compile(r"(?:return\s+)?request\s*\(\s*\{")
+REQUEST_URL = re.compile(
+    r"""url\s*:\s*(['"])(/[^'"\s\\]*)\1(?:\s*\+\s*([a-zA-Z_$][\w$]*))?,?"""
+)
+REQUEST_GET = re.compile(r"""method\s*:\s*(['"])get\1,?""", re.I)
+
+
+def client_paths(source):
+    """Yield source line, literal path and template flag without evaluating JS."""
+    pending = None
+    for number, raw in enumerate(source, 1):
+        line = raw.strip()
+        if not line or line.startswith(("//", "/*", "*")):
+            continue
+        if REQUEST_START.fullmatch(line):
+            pending = {}
+            continue
+        if pending is not None:
+            if re.fullmatch(r"\}\s*\);?", line):
+                if pending.get("get") and "url" in pending:
+                    yield pending["url"]
+                pending = None
+                continue
+            url = REQUEST_URL.fullmatch(line)
+            if url and "url" not in pending and (not url[3] or url[2].endswith("/")):
+                path = url[2] + ("${" + url[3] + "}" if url[3] else "")
+                pending["url"] = (number, path, bool(url[3]))
+                continue
+            if REQUEST_GET.fullmatch(line) and "get" not in pending:
+                pending["get"] = True
+                continue
+            if re.fullmatch(r"(?:params|headers|timeout)\s*:\s*[\w$]+,?", line):
+                continue
+            # Unknown fields, spreads and duplicate keys can override the method or URL.
+            pending = None
+        for call in TOKEN.finditer(line):
+            if call["path"]:
+                yield number, call["path"], call["quote"] == "`"
+
+
 def scan(spec, clients, backend=None):
     paths = routes(spec) if spec else spring_routes(backend)
     index = {}
@@ -107,26 +147,21 @@ def scan(spec, clients, backend=None):
         for path in sources(client, {".js", ".jsx", ".ts", ".tsx"}):
             count += 1
             with path.open(encoding="utf-8-sig") as source:
-                for number, line in enumerate(source, 1):
-                    if line.lstrip().startswith(("//", "/*", "*")):
+                for number, literal, template in client_paths(source):
+                    url = re.split(r"[?#]", literal, 1)[0]
+                    if url.startswith("//"):
                         continue
-                    for call in TOKEN.finditer(line):
-                        if not call["path"]:
-                            continue
-                        url = re.split(r"[?#]", call["path"], 1)[0]
-                        if url.startswith("//"):
-                            continue
-                        parts = url.split("/")
-                        if call["quote"] == "`" and any(
-                            "${" in part and not VARIABLE.fullmatch(part) for part in parts
-                        ):
-                            continue
-                        matches = [route for route, pattern in index.get(len(parts), [])
-                                   if all(a == b or (b and PARAM.fullmatch(a))
-                                          for a, b in zip(pattern, parts))]
-                        for route in ([url] if url in matches else matches):
-                            hits.append(dict(route=route, client=client.name,
-                                             file=path.relative_to(client).as_posix(), line=number))
+                    parts = url.split("/")
+                    if template and any(
+                        "${" in part and not VARIABLE.fullmatch(part) for part in parts
+                    ):
+                        continue
+                    matches = [route for route, pattern in index.get(len(parts), [])
+                               if all(a == b or (b and PARAM.fullmatch(a))
+                                      for a, b in zip(pattern, parts))]
+                    for route in ([url] if url in matches else matches):
+                        hits.append(dict(route=route, client=client.name,
+                                         file=path.relative_to(client).as_posix(), line=number))
     return dict(files_scanned=count, candidates=hits)
 
 
