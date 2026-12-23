@@ -8,6 +8,8 @@
 
 ## 运行双仓示例
 
+> 请从 `main` 源码运行本示例。`v0.3.0` 独立程序仅支持 `discover`、`init`、`check` 和 `doctor`。两者的版本号都可能显示为 `0.3.0`。使用 `impact` 或 `instructions` 时，请在源码根目录运行 `python scripts/harness_cli.py --help` 确认命令列表。
+
 需要 Python 3.10+ 和 Git。已克隆项目的用户在仓库根目录运行最后一行即可。
 
 ```bash
@@ -132,17 +134,14 @@ consumer     web              'npm test && npm run build'
 ## 三分钟体验
 
 从源码运行的前置条件：Git、Python 3.10 或更高版本，不需要安装第三方 Python 依赖。
-正式版本会生成 Windows、Linux 和 macOS 独立可执行程序。你可以从
-[最新版本](https://github.com/tomcatlixiaoyao/agentic-cross-repo-harness/releases/latest)
-下载对应平台的文件，放入 `PATH` 后先验证：
 
-```text
-harness --version
-harness --help
-```
+从 [v0.3.0](https://github.com/tomcatlixiaoyao/agentic-cross-repo-harness/releases/tag/v0.3.0) 下载对应平台的文件和 `SHA256SUMS.txt`。先核对文件的 SHA-256，再在下载目录中执行对应命令。Linux 和 macOS 用户如需添加执行权限，可运行 `chmod +x` 并指定下载的文件名。
 
-Release 同时提供 `SHA256SUMS.txt`，运行前应核对下载文件的 SHA-256。Linux 和 macOS
-用户可能还需要先执行 `chmod +x harness-*`。
+| 平台 | 命令 |
+|---|---|
+| Windows x64 (PowerShell) | `.\harness-windows-x64.exe --help` |
+| Linux x64 | `./harness-linux-x64 --help` |
+| macOS ARM64 | `./harness-macos-arm64 --help` |
 
 如果希望直接从源码运行：
 

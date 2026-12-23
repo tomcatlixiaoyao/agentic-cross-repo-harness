@@ -8,6 +8,8 @@
 
 ## Run the two-repo demo
 
+> Run this demo from the `main` source checkout. The `v0.3.0` binaries support `discover`, `init`, `check` and `doctor`. Both can report `0.3.0`. For `impact` or `instructions`, check the command list with `python scripts/harness_cli.py --help` from the source root.
+
 Requires Python 3.10+ and Git. Already cloned the project? Run the last line from the repo root.
 
 ```bash
@@ -130,17 +132,14 @@ Add `--json` for scripts. Only direct registry references are listed. This does 
 ## Three-minute example
 
 Requirements when running from source: Git and Python 3.10 or newer. No third-party Python packages are required.
-Tagged releases publish standalone Windows, Linux, and macOS executables. Download the asset for your
-platform from the [latest release](https://github.com/tomcatlixiaoyao/agentic-cross-repo-harness/releases/latest),
-place it on your `PATH`, and verify it before use:
 
-```text
-harness --version
-harness --help
-```
+Download your binary and `SHA256SUMS.txt` from [v0.3.0](https://github.com/tomcatlixiaoyao/agentic-cross-repo-harness/releases/tag/v0.3.0). Verify its SHA-256 checksum before running it. On Linux or macOS, use `chmod +x` with the downloaded filename if needed. From the download directory, run the command for your platform.
 
-Release assets include `SHA256SUMS.txt`. Verify the downloaded executable against that file before
-running it. Linux and macOS users may need to run `chmod +x harness-*` first.
+| Platform | Command |
+|---|---|
+| Windows x64 (PowerShell) | `.\harness-windows-x64.exe --help` |
+| Linux x64 | `./harness-linux-x64 --help` |
+| macOS ARM64 | `./harness-macos-arm64 --help` |
 
 To run directly from source instead:
 
