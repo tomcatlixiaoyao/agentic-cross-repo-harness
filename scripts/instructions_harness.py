@@ -2,9 +2,10 @@
 
 import argparse
 import json
+import re
 import stat
 import sys
-from pathlib import Path, PureWindowsPath
+from pathlib import Path
 
 FILES = ("AGENTS.md", "AGENTS.override.md", "CLAUDE.md")
 
@@ -25,9 +26,14 @@ def kind(path: Path) -> str:
     return "special"
 
 
+# Apply the same device-name rule on all hosts, including Python 3.15+.
+_DEVICE = re.compile(r"(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[1-9\xb9\xb2\xb3])")
+
+
 def repository_name(value: str) -> str:
+    stem = value.partition(".")[0].rstrip(" ").upper()
     if (not value or value.endswith((".", " ")) or any(c in value for c in "/\\:\0")
-            or PureWindowsPath(value).is_reserved()):
+            or _DEVICE.fullmatch(stem)):
         raise argparse.ArgumentTypeError("expected one direct child directory name")
     return value
 

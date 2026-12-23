@@ -1,3 +1,4 @@
+import argparse
 import json
 import subprocess
 import sys
@@ -45,6 +46,13 @@ class InstructionTests(unittest.TestCase):
         for name in ("", ".", "..", "../api", r"..\api", "C:outside", "/tmp", "NUL", "api."):
             with self.subTest(name=name):
                 self.assertEqual(self.cli("--repo", name).returncode, 2)
+
+    def test_portable_device_names(self):
+        for name in ("NUL.txt", "con .log", "aux", "Lpt9", "com\xb2.bin", "CONIN$", "conout$"):
+            with self.subTest(name=name), self.assertRaises(argparse.ArgumentTypeError):
+                instructions.repository_name(name)
+        for name in ("console", "auxiliary", "com10", "app.v2", ".config", "web app"):
+            self.assertEqual(instructions.repository_name(name), name)
 
     def test_direct_children_and_worktree_marker(self):
         for name in ("api", "web", "other"):
