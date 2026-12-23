@@ -1,22 +1,22 @@
 # Agentic Cross-Repository Harness
 
-English | [简体中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md) · [Example](examples/java-api-web/README.md) · [Contributing](CONTRIBUTING.md)
 
-An API field changes. Your backend, frontend and generated client live in separate repos. Who can edit the contract? Which repos are read-only? Where should the next coding agent resume?
+**Which repos need a second look when an API field changes?** Harness gives you and your coding agent one place to check contract ownership, write boundaries and verification commands before editing.
 
-Harness records those decisions in a separate control repo. [Walk through a delivery-window change](examples/java-api-web/README.md).
+![Adding deliveryWindow connects the catalog-api provider to the storefront-web consumer. Harness lists their verification commands and leaves both repositories unchanged.](docs/assets/contract-impact.gif)
 
 ## Run the two-repo demo
 
-From the source checkout with Python 3.10+ and Git, run
+Requires Python 3.10+ and Git. Already cloned the project? Run the last line from the repo root.
 
 ```bash
+git clone https://github.com/tomcatlixiaoyao/agentic-cross-repo-harness.git
+cd agentic-cross-repo-harness
 python examples/java-api-web/demo.py
 ```
 
-The demo creates two temporary Git repos, discovers them, applies ownership from the
-example manifest, and lists the checks for a delivery-window change. It compares both
-repos byte for byte before cleanup. No Maven, npm, model credentials or network required.
+The demo creates two temporary Git repositories and reads their roles from the example manifest. It lists the checks for `catalog-api` and `storefront-web` without running them, compares the files byte for byte, then cleans up. After cloning, it runs offline without an API key, Maven or npm.
 
 ### Check your workspace before editing
 

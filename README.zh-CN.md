@@ -1,20 +1,22 @@
 # Agentic Cross-Repository Harness
 
-[English](README.md) | 简体中文
+[English](README.md) · **简体中文** · [双仓示例](examples/java-api-web/README.md) · [贡献指南](CONTRIBUTING.md)
 
-一个 API 字段要改，后端、前端和生成的客户端分属不同仓库。谁能修改接口定义？哪些仓库只能读？任务中断后，下一位智能体从哪里接手？
+**改一个 API 字段，哪些仓库要跟着检查？** Harness 把接口归属、仓库写入范围和验证命令放在一份清单里，方便你和编程助手在动手前核对。
 
-Harness 把这些决定记录在一个独立的控制仓库里。[查看配送时间字段的完整案例](examples/java-api-web/README.md)。
+![新增配送时间字段。catalog-api 提供接口，storefront-web 使用接口。演示列出两个仓库的验证命令，文件内容保持不变。](docs/assets/contract-impact.gif)
 
-## 一条命令体验双仓协作
+## 运行双仓示例
 
-在克隆的源码目录中运行，需 Python 3.10+ 和 Git。
+需要 Python 3.10+ 和 Git。已克隆项目的用户在仓库根目录运行最后一行即可。
 
 ```bash
+git clone https://github.com/tomcatlixiaoyao/agentic-cross-repo-harness.git
+cd agentic-cross-repo-harness
 python examples/java-api-web/demo.py
 ```
 
-演示创建两个临时 Git 仓库，自动发现它们，按样例清单指定契约归属，列出新增配送时间字段需要复核的仓库和测试命令。退出前会逐字节比对仓库文件并清理临时目录。无需 Maven、npm、模型密钥或联网。
+示例创建两个临时 Git 仓库，按示例清单展示 `catalog-api` 和 `storefront-web` 的关系。它只列出验证命令，退出前逐字节比对仓库文件并清理临时目录。克隆后可以离线运行，无需 API 密钥、Maven 或 npm。
 
 ### 修改前检查工作区
 
