@@ -2,7 +2,48 @@
 
 [English](README.md) | 简体中文
 
-让不同 AI 编程工具安全地跨多个 Git 仓库协作，同时不限制参与项目的开发语言。
+一个 API 字段要改，后端、前端和生成的客户端分属不同仓库。谁能修改接口定义？哪些仓库只能读？任务中断后，下一位智能体从哪里接手？
+
+Harness 把这些决定记录在一个独立的控制仓库里。[查看配送时间字段的完整案例](examples/java-api-web/README.md)。
+
+## 一条命令体验双仓协作
+
+在克隆的源码目录中运行，需 Python 3.10+ 和 Git。
+
+```bash
+python examples/java-api-web/demo.py
+```
+
+演示创建两个临时 Git 仓库，自动发现它们，按样例清单指定契约归属，列出新增配送时间字段需要复核的仓库和测试命令。退出前会逐字节比对仓库文件并清理临时目录。无需 Maven、npm、模型密钥或联网。
+
+### 修改前检查工作区
+
+```bash
+python scripts/harness_cli.py instructions --root ..
+```
+
+将 --root 指向多个 Git 仓库的父目录。只统计含 .git 文件或目录的直接子目录，仅检查仓库根目录的文件元数据，无法确认内容、下级规则或助手加载情况。可加 --json。无仓库或检查不完整时退出码为 1，单纯缺少规则文件只提示。
+
+### 让 AI 跨仓库修改前先核对规则
+
+演示结束会清理临时目录。在自己的工作区核对 `impact` 列出的仓库后，可以把下面这段发给编程助手。
+
+> 先只读检查。逐个列出受影响仓库和预计修改的文件。从每个仓库根目录逐级检查到目标目录，查找适用的 AGENTS.md 和 CLAUDE.md。列出实际读过的规则文件相对路径、每个仓库一条与任务相关的规则和建议的验证命令。区分文件不存在和没有读取权限。遇到规则冲突或权限不足，停下来让我确认。不要执行验证命令。
+
+`check --verify-paths` 通过只能说明路径检查通过，无法证明助手已加载各仓库的规则。
+
+## 保留生成文件供检查
+
+在刚克隆的项目根目录运行以下命令。只需 Python 3.10+，无需模型密钥或真实业务仓库。请使用全新的目标目录。
+
+```bash
+python scripts/harness_cli.py init --manifest examples/manifest.json --target .demo/control
+python scripts/harness_cli.py check --root .demo/control
+```
+
+看到 `Harness validation passed` 后，打开 `.demo/control/repos.yaml`，查看 `api` 如何提供 `sample-api-v1`，以及 `web` 如何使用它。
+
+**试一次失败检查。** 在示例目录中把 `.demo/control/.cursor/rules/harness-control.mdc` 临时改名，再运行第二条命令。检查器会指出 `missing cursor adapter`。改回原名后再次检查即可通过。这里检查的是控制仓库的结构，不会启动智能体或执行参与仓库的测试。
 
 本项目用于生成一个轻量级的**控制仓库（Control Repository）**，把跨仓任务中的关键边界写清楚：智能体可以修改哪些仓库、谁拥有契约真相、每个仓库如何独立验证，以及任务中断后从哪里安全恢复。
 
@@ -69,6 +110,20 @@ flowchart LR
 ```
 
 控制仓库只负责协调，不复制业务实现，也不成为契约的另一份真相。
+
+## 修改接口前，先找出需要复核的仓库
+
+```bash
+python scripts/harness_cli.py impact --root .demo/control --contract sample-api-v1
+```
+
+```text
+Declared references for 'sample-api-v1' (no commands executed)
+provider     api              'python -m unittest'
+consumer     web              'npm test && npm run build'
+```
+
+加上 `--json` 可供脚本读取。命令只列出登记的直接引用，不分析源码或授予写权限。未找到契约时退出码为 1。若 `provider_count` 不等于 1，先确认归属。
 
 ## 三分钟体验
 

@@ -72,6 +72,8 @@ def _package_verification(path: Path) -> str | None:
         package = json.loads(package_json.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError, UnicodeError):
         return "none"
+    if not isinstance(package, dict):
+        return "none"
     scripts = package.get("scripts", {})
     if not isinstance(scripts, dict):
         return "none"

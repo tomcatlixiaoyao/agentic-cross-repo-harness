@@ -2,7 +2,57 @@
 
 English | [简体中文](README.zh-CN.md)
 
-Safely coordinate any coding agent across repositories, without coupling the workflow to an application language.
+An API field changes. Your backend, frontend and generated client live in separate repos. Who can edit the contract? Which repos are read-only? Where should the next coding agent resume?
+
+Harness records those decisions in a separate control repo. [Walk through a delivery-window change](examples/java-api-web/README.md).
+
+## Run the two-repo demo
+
+From the source checkout with Python 3.10+ and Git, run
+
+```bash
+python examples/java-api-web/demo.py
+```
+
+The demo creates two temporary Git repos, discovers them, applies ownership from the
+example manifest, and lists the checks for a delivery-window change. It compares both
+repos byte for byte before cleanup. No Maven, npm, model credentials or network required.
+
+### Check your workspace before editing
+
+```bash
+python scripts/harness_cli.py instructions --root ..
+```
+
+Point --root at the parent of your Git repositories. Only direct children with a .git file or directory are counted. This checks root file metadata only. It cannot verify contents, nested rules or agent behavior. Add --json for automation. Exit 1 means empty or incomplete coverage. Missing rules alone are informational.
+
+### Before an agent edits two repositories
+
+The demo directories disappear on exit. In your own workspace, run this prompt
+after reviewing the repositories listed by `impact`:
+
+> Stay read-only. For each affected repository, name the files you expect to
+> change. Check the repository root and the path down to each target directory
+> for applicable AGENTS.md and CLAUDE.md files. List the relative paths you
+> actually read, one relevant rule per repository, and the proposed verification
+> command. Distinguish missing files from inaccessible ones. Stop for review
+> if instructions conflict or access is missing. Do not run the commands.
+
+`check --verify-paths` checks paths. A passing check cannot tell you which
+instructions an agent loaded.
+
+## Inspect the generated files
+
+Run these commands from the root of a fresh clone with Python 3.10+. Use a new target directory. No API key or application repos required.
+
+```bash
+python scripts/harness_cli.py init --manifest examples/manifest.json --target .demo/control
+python scripts/harness_cli.py check --root .demo/control
+```
+
+After `Harness validation passed`, open `.demo/control/repos.yaml`. Look for the `api` provider and the `web` consumer of `sample-api-v1`.
+
+**See a failure.** Temporarily rename `.demo/control/.cursor/rules/harness-control.mdc` in the demo and rerun the second command. The checker reports `missing cursor adapter`. Restore the filename and check again. This validates the control repo structure without launching an agent or running participant tests.
 
 This project generates a lightweight **control repository** that makes cross-repository work explicit: which repositories an agent may change, who owns contract truth, how every repository is verified, and where execution can safely resume.
 
@@ -60,6 +110,20 @@ collect → gate → freeze → slice → implement
 ```
 
 The control repository coordinates work. It does not become a third copy of implementation or contract truth.
+
+## Which repos should I review before changing an API?
+
+```bash
+python scripts/harness_cli.py impact --root .demo/control --contract sample-api-v1
+```
+
+```text
+Declared references for 'sample-api-v1' (no commands executed)
+provider     api              'python -m unittest'
+consumer     web              'npm test && npm run build'
+```
+
+Add `--json` for scripts. Only direct registry references are listed. This does not inspect source code or grant write access. An unknown contract exits with code 1. If `provider_count` differs from 1, confirm ownership before editing.
 
 ## Three-minute example
 

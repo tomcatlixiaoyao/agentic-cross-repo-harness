@@ -50,7 +50,7 @@ PLAN_HEADINGS = (
 )
 
 
-def _load_repos(root: Path) -> dict[str, Any]:
+def load_registry(root: Path) -> dict[str, Any]:
     path = root / "repos.yaml"
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -84,7 +84,7 @@ def validate(root: Path, *, verify_paths: bool = False) -> list[str]:
             findings.append(f"missing required file: {relative}")
 
     try:
-        data = _load_repos(root)
+        data = load_registry(root)
     except HarnessError as exc:
         findings.append(str(exc))
         return findings
