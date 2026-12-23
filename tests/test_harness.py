@@ -135,6 +135,24 @@ class HarnessTests(unittest.TestCase):
                     sorted(path.name for path in repository.iterdir()), before
                 )
 
+    def test_non_object_package_does_not_block_sibling_discovery(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "docs").mkdir()
+            (root / "api/.git").mkdir(parents=True)
+            (root / "api/pom.xml").touch()
+            (root / "frontend/.git").mkdir(parents=True)
+            package = root / "frontend/package.json"
+            for contents in ("null", "[]", "false", "123", '"text"'):
+                with self.subTest(contents=contents):
+                    package.write_text(contents, encoding="utf-8")
+                    rows = discover(root, "shop")["repositories"]
+                    commands = {row["id"]: row["verify"] for row in rows}
+                    self.assertEqual(set(commands), {"harness", "api", "frontend"})
+                    self.assertEqual(commands["api"], "mvn test")
+                    self.assertEqual(commands["frontend"], "none")
+                    self.assertEqual(package.read_text(encoding="utf-8"), contents)
+
     def test_discover_assigns_deterministic_unique_ids(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

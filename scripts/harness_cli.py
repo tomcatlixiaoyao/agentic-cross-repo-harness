@@ -8,17 +8,21 @@ import sys
 import check_harness
 import discover_harness
 import doctor_harness
+import impact_harness
 import init_harness
+import instructions_harness
 from harness_lib import HARNESS_VERSION
 
 
 USAGE = """usage: harness <command> [options]
 
 commands:
+  instructions  list root instruction files in sibling Git repositories
   discover  scan sibling Git repositories and draft a manifest
   init      generate a control repository
   check     validate a generated control repository
   doctor    explain coding-agent and repository readiness
+  impact    list declared contract users and verification commands without executing them
 
 Run 'harness <command> --help' for command-specific options.
 """
@@ -34,10 +38,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     command, command_args = args[0], args[1:]
     handlers = {
+        "instructions": instructions_harness.main,
         "discover": discover_harness.main,
         "init": init_harness.main,
         "check": check_harness.main,
         "doctor": doctor_harness.main,
+        "impact": impact_harness.main,
     }
     handler = handlers.get(command)
     if handler is None:
