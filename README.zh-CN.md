@@ -6,6 +6,8 @@
 
 ![新增配送时间字段。catalog-api 提供接口，storefront-web 使用接口。演示列出两个仓库的验证命令，文件内容保持不变。](docs/assets/contract-impact.gif)
 
+[试跑 Spring 接口扫描](examples/java-api-web/README.md#scan-the-sample-code)，只需 Python 即可定位两处前端调用。
+
 ## 运行双仓示例
 
 需要 Python 3.10+ 和 Git。已克隆项目的用户在仓库根目录运行最后一行即可。

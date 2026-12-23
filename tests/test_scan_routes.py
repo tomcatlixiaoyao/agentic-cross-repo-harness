@@ -136,6 +136,22 @@ class Catalog {
         self.assertEqual(result.returncode, 2)
         self.assertIn("no supported Spring", result.stderr)
 
+    def test_documented_scan_runs_from_checkout(self):
+        root = CLI.parents[1]
+        readme = (root / "examples/java-api-web/README.md").read_text(encoding="utf-8")
+        args = ["scripts/harness_cli.py", "scan", "--backend", "examples/java-api-web/api",
+                "--client", "examples/java-api-web/clients"]
+        self.assertIn("python " + " ".join(args), readme)
+        result = subprocess.run([sys.executable, *args], cwd=root, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Files scanned = 3, candidate calls = 2", result.stdout)
+        self.assertIn("```text\n" + result.stdout + "```", readme)
+        for hit in result.stdout.splitlines()[1:]:
+            location, number = hit.split()[-1].split(":")
+            file = root / "examples/java-api-web" / location
+            line = file.read_text(encoding="utf-8").splitlines()[int(number) - 1]
+            self.assertIn("/api/products/", line)
+
     def test_bad_spec(self):
         self.spec.write_text("[]")
         self.assertEqual(self.cli().returncode, 2)

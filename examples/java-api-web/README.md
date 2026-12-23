@@ -2,6 +2,30 @@
 
 If the catalog API adds `deliveryWindow`, which repositories need review? The API owns the contract and the storefront consumes it. Try the example before creating a permanent workspace.
 
+## Scan the sample code
+
+Which clients might break if we rename `/api/products/{id}`? Run this from the repository root with Python 3.10+. No Java, Node, server or API key is needed. The scanner reads the sample files without executing them.
+
+```bash
+python scripts/harness_cli.py scan --backend examples/java-api-web/api --client examples/java-api-web/clients
+```
+
+```text
+Files scanned = 3, candidate calls = 2
+GET /api/products/{id}  clients/admin/preview.js:3
+GET /api/products/{id}  clients/storefront/product.ts:2
+```
+
+```mermaid
+flowchart LR
+    A["Admin · axios.get"] --> P["GET /api/products/{id}"]
+    S["Storefront · fetch"] --> P
+```
+
+[ProductController](api/ProductController.java#L9) combines a class prefix and a method path. [Admin](clients/admin/preview.js#L3) uses a literal ID and [Storefront](clients/storefront/product.ts#L2) uses a template variable. [Archive](clients/archive/history.js#L1) calls `/api/products-archive`, a different route.
+
+These are candidates based on paths. Check the host and deployment prefix before recording a dependency. The next demo shows how to review declared contract ownership.
+
 ## Run the temporary demo
 
 Use Git and Python 3.10+ in a fresh directory. Already cloned the project? Run the last line from the repository root. Use `python3` if needed.

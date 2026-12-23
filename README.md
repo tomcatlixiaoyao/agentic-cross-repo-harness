@@ -6,6 +6,8 @@
 
 ![Adding deliveryWindow connects the catalog-api provider to the storefront-web consumer. Harness lists their verification commands and leaves both repositories unchanged.](docs/assets/contract-impact.gif)
 
+[Find two frontend calls to one Spring endpoint](examples/java-api-web/README.md#scan-the-sample-code) with Python alone.
+
 ## Run the two-repo demo
 
 Requires Python 3.10+ and Git. Already cloned the project? Run the last line from the repo root.
