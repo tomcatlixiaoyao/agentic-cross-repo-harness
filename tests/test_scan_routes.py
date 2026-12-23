@@ -187,6 +187,33 @@ request({
             (2, "/products/{id}"), (8, "/products/new")
         ])
 
+    def test_proxy_prefix_is_opt_in_and_segment_scoped(self):
+        (self.web / "proxy.ts").write_text("""fetch(`/gateway/v2/${id}?view=summary`)
+axios.get('/gateway/v2/new')
+fetch('/gateway/v20/new')
+fetch('/products/42')
+fetch('/gateway/v2//new')
+""")
+        direct = json.loads(self.cli("--json").stdout)
+        self.assertEqual([h["line"] for h in direct["candidates"]], [4])
+        mapped = self.cli("--json", "--map-prefix", "/gateway/v2=/products")
+        self.assertEqual(mapped.returncode, 0, mapped.stderr)
+        self.assertEqual([(h["line"], h["route"]) for h in json.loads(mapped.stdout)["candidates"]],
+                         [(1, "/products/{id}"), (2, "/products/new")])
+        self.assertNotIn("summary", mapped.stdout)
+
+    def test_proxy_root_destination(self):
+        (self.web / "client.js").write_text("fetch('/proxy/products/42')")
+        result = self.cli("--json", "--map-prefix", "/proxy=/")
+        self.assertEqual(json.loads(result.stdout)["candidates"][0]["route"], "/products/{id}")
+
+    def test_invalid_prefixes(self):
+        for pair in ("https://site=/", "/proxy=//other", "/proxy=/../x", "/proxy", "/=x"):
+            with self.subTest(pair=pair):
+                result = self.cli("--map-prefix", pair)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("CLIENT=SERVER", result.stderr)
+
     def test_bad_spec(self):
         self.spec.write_text("[]")
         self.assertEqual(self.cli().returncode, 2)

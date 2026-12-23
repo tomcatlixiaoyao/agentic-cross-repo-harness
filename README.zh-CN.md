@@ -158,6 +158,14 @@ python scripts/harness_cli.py scan --backend ../api/src/main/java --client ../we
 
 每个文件只放一个控制器类，注解单独占一行，路径写成字符串字面量。常量、数组、继承映射、上下文路径和组合注解可能漏报。未发现可识别的 GET 路由时返回退出码 2。复杂映射建议使用导出的 OpenAPI 文件。
 
+### 代理改写了路径怎么办
+
+浏览器调用 `/gateway/products/42`，后端声明 `/api/products/{id}` 时，可传入已知的代理规则。扫描器仅处理 `/gateway` 本身和其下的路径，替换一次前缀并输出后端路由。`/gateway=/` 表示去掉此前缀。直连请求和其他代理请分开扫描。该选项仅在本地比较路径，不读取环境变量、不推断主机、不发送 HTTP 请求。
+
+~~~bash
+python scripts/harness_cli.py scan --spec ../api/openapi.json --client ../web --map-prefix /gateway=/api
+~~~
+
 ## 三分钟体验
 
 从源码运行的前置条件：Git、Python 3.10 或更高版本，不需要安装第三方 Python 依赖。

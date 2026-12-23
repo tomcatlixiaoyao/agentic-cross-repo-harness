@@ -133,7 +133,17 @@ def client_paths(source):
                 yield number, call["path"], call["quote"] == "`"
 
 
-def scan(spec, clients, backend=None):
+def prefix_pair(value):
+    prefixes = value.split("=")
+    if len(prefixes) != 2 or any(
+        not re.fullmatch(r"/(?:[A-Za-z0-9_~-]+(?:/[A-Za-z0-9_~-]+)*)?", prefix)
+        for prefix in prefixes
+    ):
+        raise argparse.ArgumentTypeError("expected CLIENT=SERVER, e.g. /gateway=/api")
+    return tuple(prefix.rstrip("/") for prefix in prefixes)
+
+
+def scan(spec, clients, backend=None, mapping=None):
     paths = routes(spec) if spec else spring_routes(backend)
     index = {}
     for route in sorted(set(paths)):
@@ -151,6 +161,13 @@ def scan(spec, clients, backend=None):
                     url = re.split(r"[?#]", literal, 1)[0]
                     if url.startswith("//"):
                         continue
+                    if mapping:
+                        client_prefix, server_prefix = mapping
+                        if url != client_prefix and not url.startswith(client_prefix + "/"):
+                            continue
+                        if "//" in url or any(part in (".", "..") for part in url.split("/")):
+                            continue
+                        url = server_prefix + url[len(client_prefix):] or "/"
                     parts = url.split("/")
                     if template and any(
                         "${" in part and not VARIABLE.fullmatch(part) for part in parts
@@ -172,10 +189,12 @@ def main(argv=None):
     provider.add_argument("--backend", type=Path, help="Spring Java source directory")
     parser.add_argument("--client", required=True, action="append", type=Path,
                         help="client directory (repeatable)")
+    parser.add_argument("--map-prefix", type=prefix_pair, metavar="CLIENT=SERVER",
+                        help="scan only this client path prefix and replace it before matching")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
-        report = scan(args.spec, args.client, args.backend)
+        report = scan(args.spec, args.client, args.backend, args.map_prefix)
     except (OSError, ValueError, RecursionError) as error:
         print(f"scan failed: {ascii(str(error))}", file=sys.stderr)
         return 2
