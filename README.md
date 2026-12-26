@@ -158,6 +158,14 @@ Use --backend instead of --spec. A @RestController or @Controller with @RequestM
 
 Use one controller class per file and standalone single-line annotations with literal paths. Constants, arrays, inherited mappings, context paths and composed annotations may be missed. No supported GET routes gives exit code 2. Prefer an OpenAPI export for complex mappings.
 
+### When a proxy changes the path
+
+If the browser calls `/gateway/products/42` and the service exposes `/api/products/{id}`, supply the known proxy rule. The scanner considers only calls under `/gateway` (including that exact path), replaces that prefix once and reports the service route. Use `/gateway=/` to strip it. Run separately for direct calls or other proxies. This is a local text comparison. It does not read environment variables, infer hosts or send HTTP requests.
+
+~~~bash
+python scripts/harness_cli.py scan --spec ../api/openapi.json --client ../web --map-prefix /gateway=/api
+~~~
+
 ## Three-minute example
 
 Requirements when running from source: Git and Python 3.10 or newer. No third-party Python packages are required.
