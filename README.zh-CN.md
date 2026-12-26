@@ -131,6 +131,21 @@ consumer     web              'npm test && npm run build'
 
 加上 `--json` 可供脚本读取。命令只列出登记的直接引用，不分析源码或授予写权限。未找到契约时退出码为 1。若 `provider_count` 不等于 1，先确认归属。
 
+### 声明契约前先找潜在调用方
+
+在源码目录中指定 OpenAPI 3 JSON 文件和前端目录。多个目录可重复传入 --client。假设接口为 GET /products/{id}，第 2 行出现 fetch('/products/42') 时会得到下方结果。加 --json 可供脚本处理。
+
+只读搜索 JS、JSX、TS 和 TSX 中的单行 `fetch(path)` 和 `axios.get(path[, config])` 调用。路径从 / 开始，模板中独占一段的 `${row.id}` 可匹配路径参数。暂不支持字符串拼接、自定义客户端和复杂表达式。文本搜索可能漏报，也可能匹配块注释中的示例，请复核后再修改契约登记。
+
+~~~bash
+python scripts/harness_cli.py scan --spec ../api/openapi.json --client ../web
+~~~
+
+~~~text
+Files scanned = 1, candidate calls = 1
+GET /products/{id}  web/app.ts:2
+~~~
+
 ## 三分钟体验
 
 从源码运行的前置条件：Git、Python 3.10 或更高版本，不需要安装第三方 Python 依赖。

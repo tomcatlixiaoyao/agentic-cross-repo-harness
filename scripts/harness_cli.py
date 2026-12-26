@@ -11,6 +11,7 @@ import doctor_harness
 import impact_harness
 import init_harness
 import instructions_harness
+import scan_routes
 from harness_lib import HARNESS_VERSION
 
 
@@ -18,6 +19,7 @@ USAGE = """usage: harness <command> [options]
 
 commands:
   instructions  list root instruction files in sibling Git repositories
+  scan      find candidate GET callers in JS/TS using OpenAPI JSON
   discover  scan sibling Git repositories and draft a manifest
   init      generate a control repository
   check     validate a generated control repository
@@ -43,6 +45,7 @@ def main(argv: list[str] | None = None) -> int:
         "init": init_harness.main,
         "check": check_harness.main,
         "doctor": doctor_harness.main,
+        "scan": scan_routes.main,
         "impact": impact_harness.main,
     }
     handler = handlers.get(command)
