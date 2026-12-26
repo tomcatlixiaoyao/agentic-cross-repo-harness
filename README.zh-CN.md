@@ -6,6 +6,8 @@
 
 ![新增配送时间字段。catalog-api 提供接口，storefront-web 使用接口。演示列出两个仓库的验证命令，文件内容保持不变。](docs/assets/contract-impact.gif)
 
+[试跑 Spring 接口扫描](examples/java-api-web/README.md#scan-the-sample-code)，只需 Python 即可定位两处前端调用。
+
 ## 运行双仓示例
 
 > 请从 `main` 源码运行本示例。`v0.3.0` 独立程序仅支持 `discover`、`init`、`check` 和 `doctor`。两者的版本号都可能显示为 `0.3.0`。使用 `impact` 或 `instructions` 时，请在源码根目录运行 `python scripts/harness_cli.py --help` 确认命令列表。
@@ -137,6 +139,8 @@ consumer     web              'npm test && npm run build'
 
 只读搜索 JS、JSX、TS 和 TSX 中的单行 `fetch(path)` 和 `axios.get(path[, config])` 调用。路径从 / 开始，模板中独占一段的 `${row.id}` 可匹配路径参数。暂不支持字符串拼接、自定义客户端和复杂表达式。文本搜索可能漏报，也可能匹配块注释中的示例，请复核后再修改契约登记。
 
+另支持一种多行封装写法。首行为 `request({` 或 `return request({`，末行单独写 `})`。将 `method: 'get'` 和 `url: '/products/' + id` 分行写，URL 也可直接使用字符串字面量。报告定位到 URL 所在行。含展开语法、嵌套配置或未知字段的请求会跳过。
+
 ~~~bash
 python scripts/harness_cli.py scan --spec ../api/openapi.json --client ../web
 ~~~
@@ -145,6 +149,16 @@ python scripts/harness_cli.py scan --spec ../api/openapi.json --client ../web
 Files scanned = 1, candidate calls = 1
 GET /products/{id}  web/app.ts:2
 ~~~
+
+### 直接扫描 Spring 控制器
+
+~~~bash
+python scripts/harness_cli.py scan --backend ../api/src/main/java --client ../web
+~~~
+
+用 --backend 指向 Java 源码目录，和 --spec 二选一。带 @RestController 或 @Controller 的类声明 @RequestMapping("/api")，方法声明 @GetMapping("/products/{id}") 时，可匹配 /api/products/42，无需启动服务。
+
+每个文件只放一个控制器类，注解单独占一行，路径写成字符串字面量。常量、数组、继承映射、上下文路径和组合注解可能漏报。未发现可识别的 GET 路由时返回退出码 2。复杂映射建议使用导出的 OpenAPI 文件。
 
 ## 三分钟体验
 

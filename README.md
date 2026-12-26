@@ -6,6 +6,8 @@
 
 ![Adding deliveryWindow connects the catalog-api provider to the storefront-web consumer. Harness lists their verification commands and leaves both repositories unchanged.](docs/assets/contract-impact.gif)
 
+[Find two frontend calls to one Spring endpoint](examples/java-api-web/README.md#scan-the-sample-code) with Python alone.
+
 ## Run the two-repo demo
 
 > Run this demo from the `main` source checkout. The `v0.3.0` binaries support `discover`, `init`, `check` and `doctor`. Both can report `0.3.0`. For `impact` or `instructions`, check the command list with `python scripts/harness_cli.py --help` from the source root.
@@ -135,6 +137,8 @@ From a source checkout, point scan at an OpenAPI 3 JSON file and one or more cli
 
 Search JS, JSX, TS and TSX for single-line `fetch(path)` and `axios.get(path[, config])` calls. Use root-relative URLs. Template segments like `${row.id}` match path parameters. Concatenation, custom clients and complex expressions are unsupported. This text search can miss calls or match examples in block comments. Review candidates before editing the registry.
 
+The scanner also recognizes a narrow multiline wrapper pattern. Start with `request({` or `return request({` and end with `})` on its own line. Put `method: 'get'` and `url: '/products/' + id` on separate lines. A literal URL also works. The report points to the URL line. Spreads, nested options and unknown fields are skipped.
+
 ~~~bash
 python scripts/harness_cli.py scan --spec ../api/openapi.json --client ../web
 ~~~
@@ -143,6 +147,16 @@ python scripts/harness_cli.py scan --spec ../api/openapi.json --client ../web
 Files scanned = 1, candidate calls = 1
 GET /products/{id}  web/app.ts:2
 ~~~
+
+### Scan Spring controllers without exporting OpenAPI
+
+~~~bash
+python scripts/harness_cli.py scan --backend ../api/src/main/java --client ../web
+~~~
+
+Use --backend instead of --spec. A @RestController or @Controller with @RequestMapping("/api") and a method with @GetMapping("/products/{id}") can match /api/products/42 without starting the app.
+
+Use one controller class per file and standalone single-line annotations with literal paths. Constants, arrays, inherited mappings, context paths and composed annotations may be missed. No supported GET routes gives exit code 2. Prefer an OpenAPI export for complex mappings.
 
 ## Three-minute example
 
